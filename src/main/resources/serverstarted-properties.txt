@@ -7,4 +7,4 @@ config.serverstarted.enabled
 config.serverstarted.delay
 
 #The message to log.
-config.advancedbackups.path
+config.serverstarted.message
