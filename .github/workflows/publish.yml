@@ -1,0 +1,171 @@
+name: Publish to CurseForge
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: Release type
+        type: choice
+        options:
+          - release
+          - beta
+          - alpha
+        default: release
+
+      changelog:
+        description: Changelog
+        type: string
+        required: true
+
+      dry_run:
+        description: Build and validate without publishing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+
+  build:
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+
+      - name: Build
+        run: bash gradlew clean build
+
+      - name: Get Version
+        id: version
+        shell: bash
+        run: |
+          shopt -s nullglob
+          jars=(build/libs/serverstarted-forge-1.7.10-*.jar)
+
+          if [[ ${#jars[@]} -ne 1 ]]; then
+            echo "Unable to determine version"
+            exit 1
+          fi
+
+          version=${jars[0]##*serverstarted-forge-1.7.10-}
+          version=${version%.jar}
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Upload JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: serverstarted-jars
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+
+    name: Publish ${{ matrix.target }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+
+          - target: forge-1.7.10
+            loader: forge
+            versions: '1.7.10'
+            java: 'Java 1.8'
+
+          - target: forge-1.12
+            loader: forge
+            versions: '1.12.2'
+            java: 'Java 1.8'
+
+          - target: forge-1.16
+            loader: forge
+            versions: '[1.16,1.16.5]'
+            java: 'Java 1.8'
+
+          - target: forge-1.18
+            loader: forge
+            versions: '[1.18,1.18.2]'
+            java: 'Java 17'
+
+          - target: forge-1.19
+            loader: forge
+            versions: '[1.19,1.19.1]'
+            java: 'Java 17'
+
+          - target: forge-1.19.2
+            loader: forge
+            versions: '1.19.2'
+            java: 'Java 17'
+
+          - target: forge-1.20
+            loader: forge
+            versions: '[1.20,1.20.2]'
+            java: 'Java 17'
+
+          - target: fabric-1.18
+            loader: fabric
+            versions: '[1.18,1.18.2]'
+            java: 'Java 17'
+
+          - target: neoforge-1.21
+            loader: neoforge
+            versions: '[1.21,1.21.1]'
+            java: 'Java 21'
+
+    steps:
+
+      - name: Download JARs
+        uses: actions/download-artifact@v4
+        with:
+          name: serverstarted-jars
+          path: build/libs
+
+      - name: Verify JAR
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          JAR="build/libs/serverstarted-${TARGET}-${VERSION}.jar"
+
+          if [[ ! -f "$JAR" ]]; then
+            echo "Missing JAR: $JAR"
+            exit 1
+          fi
+
+      - name: Publish to CurseForge
+        if: ${{ !inputs.dry_run }}
+        uses: Kira-NT/mc-publish@v3.3
+        with:
+          curseforge-id: 1071169
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+
+          files: |
+            build/libs/serverstarted-${{ matrix.target }}-${{ needs.build.outputs.version }}.jar
+
+          name: ${{ matrix.target }} - ${{ needs.build.outputs.version }}
+          version: ${{ needs.build.outputs.version }}
+          version-type: ${{ inputs.release_type }}
+
+          loaders: ${{ matrix.loader }}
+          game-versions: ${{ matrix.versions }}
+          java: ${{ matrix.java }}
+          environment: server
+
+          changelog: ${{ inputs.changelog }}
