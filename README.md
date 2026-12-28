@@ -3,3 +3,5 @@
 
 Simply logs a configurable server start message, a configurable amount of time after boot.
 Because the vanilla one gets buried.
+
+Powered by [Go!Agnostic.](https://github.com/HeatherComputer/Go-Agnostic)

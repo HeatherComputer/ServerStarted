@@ -1,0 +1,51 @@
+buildscript {
+    repositories {
+        // These repositories are only for Gradle plugins, put any other repositories in the repository block further below
+        mavenCentral()
+        gradlePluginPortal()
+        maven {
+            url = 'https://maven.heather.computer/public-snapshot'
+        }
+    }
+    dependencies {
+        classpath 'computer.heather.goagnostic:api:BLEEDINGEDGE-SNAPSHOT'
+    }
+}
+
+// Only edit below this line, the above code adds and enables the necessary things for Forge to be setup.
+plugins {
+    id 'eclipse'
+    id 'maven-publish'
+    id 'java'
+}
+
+apply plugin: 'computer.heather.goagnostic'
+
+
+version = '1.1'
+group = 'computer.heather.serverstarted' // http://maven.apache.org/guides/mini/guide-naming-conventions.html
+archivesBaseName = "serverstarted"
+
+//We HAVE to target 8 so it can be used by earlier stuff
+java.toolchain.languageVersion = JavaLanguageVersion.of(8)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+
+
+repositories {
+
+    mavenCentral()
+        maven {
+        url = 'https://maven.heather.computer/public-snapshot'
+    }
+}
+
+dependencies {
+    annotationProcessor 'computer.heather.goagnostic:api:BLEEDINGEDGE-SNAPSHOT'
+    implementation 'computer.heather.goagnostic:api:BLEEDINGEDGE-SNAPSHOT'
+}
+
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
